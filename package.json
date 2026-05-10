@@ -1,7 +1,7 @@
 {
   "name": "@flnkit/mcp-server",
   "version": "0.1.0",
-  "description": "MCP server for FastLinkIt Projects — exposes plan / pickup / wrap-up tools to Claude Desktop, Cursor, and any other MCP-aware client.",
+  "description": "Drive a Kanban / Agile / Waterfall project board from Claude Desktop, Cursor, or any MCP client. Seven tools: plan, pickup, wrap-up, bug + screenshot attach, scan assigned work — all gated by explicit human confirmation.",
   "license": "MIT",
   "author": "FastLinkIt",
   "homepage": "https://flnk.it",

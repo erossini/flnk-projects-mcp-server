@@ -1,0 +1,90 @@
+# Release workflow for @flnkit/mcp-server.
+#
+# Trigger: push a tag matching v*.*.* — e.g. `git tag v0.1.0 && git push --follow-tags`.
+# Action: build → verify version matches tag → publish to npm with provenance →
+#         create a GitHub Release with auto-generated notes.
+#
+# Required repo secret:
+#   NPM_TOKEN — an npm automation token (NOT your CLI login token).
+#               Generate at npmjs.com → Account → Access Tokens → Generate New Token →
+#               type "Automation". Automation tokens bypass 2FA prompts so the workflow
+#               can publish without manual interaction. Add to GitHub → repo → Settings →
+#               Secrets and variables → Actions → New repository secret → name "NPM_TOKEN".
+#
+# Manual run: also triggerable via Actions tab → Release → Run workflow, useful when you
+# need to re-publish a version that was retracted or to test a workflow change without
+# tagging a fresh release.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # for creating the GitHub Release
+      id-token: write   # for npm provenance attestation (--provenance)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      # `npm ci` is faster than `npm install` and uses package-lock.json verbatim
+      # — guarantees the published artifact was built against the exact dep tree
+      # locked in the repo.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Sanity check — the tag and package.json version must agree, otherwise we'd
+      # publish v0.2.0 to npm against a tag named v0.1.5 and confuse everyone.
+      # workflow_dispatch runs (no tag) skip this check; they publish whatever's
+      # in package.json verbatim.
+      - name: Verify package version matches tag
+        if: github.event_name == 'push'
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+            echo "❌ package.json version ($PKG_VERSION) doesn't match tag (v$TAG_VERSION)"
+            echo "   Run \`npm version <patch|minor|major>\` to bump in lockstep, then re-tag."
+            exit 1
+          fi
+          echo "✅ Version match: $PKG_VERSION"
+
+      # Dry-run first so the workflow log shows exactly what gets published.
+      # If a build artifact is missing or .npmignore broke we want to see it
+      # in the log before npm registry permanence kicks in.
+      - name: Pack (dry-run, for log visibility)
+        run: npm pack --dry-run
+
+      # `--access public` is required the first time a scoped package is
+      # published. It's a no-op on subsequent publishes (the registry remembers
+      # the visibility) but harmless to keep set explicitly.
+      # `--provenance` generates a signed attestation that this package was
+      # published by this exact workflow run. Visible on the npm package page.
+      - name: Publish to npm
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Auto-generate release notes from commits since the previous tag.
+      # Override by setting `body` if you want hand-curated notes; the default
+      # is fine for routine releases.
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
