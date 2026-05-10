@@ -1,0 +1,46 @@
+{
+  "name": "@flnkit/mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server for FastLinkIt Projects — exposes plan / pickup / wrap-up tools to Claude Desktop, Cursor, and any other MCP-aware client.",
+  "license": "MIT",
+  "author": "FastLinkIt",
+  "homepage": "https://flnk.it",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/erossini/flnk-projects-mcp-server.git"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "flnkit-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "fastlinkit",
+    "project-management",
+    "kanban",
+    "agile"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}
